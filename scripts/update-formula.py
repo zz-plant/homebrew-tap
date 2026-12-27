@@ -69,6 +69,7 @@ def main() -> None:
 
   def install
     bin.install Dir["refract-*"].first => "refract"
+    chmod 0755, bin/"refract"
   end
 
   test do
