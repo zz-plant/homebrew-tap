@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/update-formula.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: |
           if git diff --quiet -- Formula/refract.rb; then
             echo "Formula is up to date"
