@@ -1,26 +1,26 @@
 class Refract < Formula
   desc "git log for public knowledge"
   homepage "https://zz-plant.github.io/refract/"
-  version "0.15.0"
+  version "0.16.0"
   license "AGPL-3.0-only"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/zz-plant/refract/releases/download/v0.15.0/refract-darwin-arm64"
-      sha256 "d393b20430858c1a53157aed94664aea7bd92db285012a77c2be6458f36f671d"
+      url "https://github.com/zz-plant/refract/releases/download/v0.16.0/refract-darwin-arm64"
+      sha256 "c415e67f0e69426b444210339f9ed30fc55c422d163c7e2f40d3a0dffa474309"
     else
-      url "https://github.com/zz-plant/refract/releases/download/v0.15.0/refract-darwin-x64"
-      sha256 "d8da857f04ef14db5e5533d35100b75ac82c2717a01a1f9cbeafe15538364855"
+      url "https://github.com/zz-plant/refract/releases/download/v0.16.0/refract-darwin-x64"
+      sha256 "95750419bd34d27263825cabb278fa9886838ff964fdc93e0c62b7e25815ddc9"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/zz-plant/refract/releases/download/v0.15.0/refract-linux-arm64"
-      sha256 "4911fe5a731fa3b42a793a162533193e1b539f3416093debfd88933a2997868f"
+      url "https://github.com/zz-plant/refract/releases/download/v0.16.0/refract-linux-arm64"
+      sha256 "c5bfed6f42d17cd861b8881a3ab409049b8c8a6eddadbe7152118c4bdce4d64f"
     else
-      url "https://github.com/zz-plant/refract/releases/download/v0.15.0/refract-linux-x64"
-      sha256 "9f047c057686fd69de1cc53ef5d4ba2a08f76fdb982775962d4f54afa4eb858f"
+      url "https://github.com/zz-plant/refract/releases/download/v0.16.0/refract-linux-x64"
+      sha256 "9af10d61147b0d0c98a18e4d2c57f809a67dc26cec4bedaab1a993e066d0f65f"
     end
   end
 
