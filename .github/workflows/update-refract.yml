@@ -1,4 +1,4 @@
-name: Update formula
+name: Update formulas
 
 on:
   schedule:
@@ -16,13 +16,16 @@ jobs:
       - run: python3 scripts/update-formula.py
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: |
-          if git diff --quiet -- Formula/refract.rb; then
-            echo "Formula is up to date"
+      # Also when one of the two failed, so the other still goes out.
+      - if: ${{ !cancelled() }}
+        run: |
+          if git diff --quiet -- Formula; then
+            echo "Formulas are up to date"
             exit 0
           fi
+          changed="$(git diff --name-only -- Formula | xargs -n1 basename -s .rb | paste -sd' ' -)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/refract.rb
-          git commit -m "chore: update Refract formula"
+          git add Formula
+          git commit -m "chore: update formula: $changed"
           git push

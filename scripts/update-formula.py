@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Refresh Formula/refract.rb from the latest Refract release."""
+"""Refresh the formulas from the latest Refract release and Ambit npm package."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
 API = "https://api.github.com/repos/zz-plant/refract/releases/latest"
+AMBIT = "https://registry.npmjs.org/ambit-cli/latest"
 ASSETS = {
     "darwin-arm64": "refract-darwin-arm64",
     "darwin-x64": "refract-darwin-x64",
@@ -19,16 +23,28 @@ ASSETS = {
 
 
 def fetch(url: str) -> bytes:
-    headers = {"User-Agent": "refract-homebrew-tap", "Accept": "application/vnd.github+json"}
+    headers = {"User-Agent": "zz-plant-homebrew-tap"}
     token = os.environ.get("GH_TOKEN")
-    if token:
+    if url.startswith("https://api.github.com/"):
+        headers["Accept"] = "application/vnd.github+json"
+    # GitHub's token goes to GitHub only, never to npm.
+    if token and url.startswith(("https://api.github.com/", "https://github.com/")):
         headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 
-def main() -> None:
+def write(name: str, formula: str, version: str) -> None:
+    path = Path(f"Formula/{name}.rb")
+    if path.read_text() == formula:
+        print(f"{name} already at {version}")
+        return
+    path.write_text(formula)
+    print(f"Updated {path} to {version}")
+
+
+def update_refract() -> None:
     release = json.loads(fetch(API))
     version = release["tag_name"].removeprefix("v")
     assets = {asset["name"]: asset["browser_download_url"] for asset in release["assets"]}
@@ -83,12 +99,58 @@ def main() -> None:
   end
 end
 '''
-    path = Path("Formula/refract.rb")
-    if path.read_text() == formula:
-        print(f"Formula already at {version}")
-        return
-    path.write_text(formula)
-    print(f"Updated Formula/refract.rb to {version}")
+    write("refract", formula, version)
+
+
+def update_ambit() -> None:
+    package = json.loads(fetch(AMBIT))
+    version = package["version"]
+    # The npm tarball, not GitHub's source tarball: it has the built page that
+    # `ambit web` serves.
+    url = f"https://registry.npmjs.org/ambit-cli/-/ambit-cli-{version}.tgz"
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version) or package["dist"]["tarball"] != url:
+        raise SystemExit(f"unexpected ambit-cli package on npm: {version}")
+    tarball = fetch(url)
+    digest = base64.b64encode(hashlib.sha512(tarball).digest()).decode()
+    if f"sha512-{digest}" not in package["dist"]["integrity"].split():
+        raise SystemExit(f"ambit-cli {version} does not match npm's checksum")
+    sha256 = hashlib.sha256(tarball).hexdigest()
+
+    formula = f'''class Ambit < Formula
+  desc "What you, your agents, and your machines can jointly do, and where time goes"
+  homepage "https://github.com/zz-plant/ambit"
+  url "{url}"
+  sha256 "{sha256}"
+  license "MIT"
+
+  depends_on "node"
+
+  def install
+    system "npm", "install", *std_npm_args
+    bin.install_symlink Dir["#{{libexec}}/bin/*"]
+    # The command's old name, kept for anyone who still types it.
+    bin.install_symlink libexec/"bin/ambit" => "tt"
+  end
+
+  test do
+    system bin/"ambit", "--help"
+  end
+end
+'''
+    write("ambit", formula, version)
+
+
+def main() -> None:
+    # One project's trouble should not hold back the other's update.
+    failed = False
+    for update in (update_refract, update_ambit):
+        try:
+            update()
+        except (OSError, KeyError, ValueError, SystemExit) as error:
+            print(f"{update.__name__} failed: {error}", file=sys.stderr)
+            failed = True
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
